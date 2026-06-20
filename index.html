@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>毎日の予算管理アプリ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            color: #1e293b;
+            padding: 16px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ヘッダー */
+        .header {
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #0f172a;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        /* 月選択 */
+        .month-selector {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .month-selector button {
+            background: none;
+            border: none;
+            padding: 8px;
+            cursor: pointer;
+            font-size: 20px;
+            color: #64748b;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .month-selector button:hover {
+            background: #f1f5f9;
+        }
+
+        .month-selector h2 {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        /* スライドコンテナ */
+        .slide-container {
+            position: relative;
+            overflow: hidden;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            min-height: 500px;
+            margin-bottom: 24px;
+        }
+
+        .slide-wrapper {
+            display: flex;
+            transition: transform 0.3s ease;
+            height: 100%;
+        }
+
+        .slide {
+            width: 100%;
+            flex-shrink: 0;
+            padding: 24px;
+            overflow-y: auto;
+            max-height: 600px;
+        }
+
+        /* ナビゲーション */
+        .slide-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .slide-nav button {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .slide-nav button:hover:not(:disabled) {
+            background: #059669;
+        }
+
+        .slide-nav button:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .slide-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .slide-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .slide-dot.active {
+            background: #10b981;
+            width: 24px;
+            border-radius: 5px;
+        }
+
+        /* カード */
+        .card h3 {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #0f172a;
+        }
+
+        /* 統計 */
+        .stat-box {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        .stat-value.actual {
+            color: #f59e0b;
+        }
+
+        .stat-value.savings {
+            color: #10b981;
+        }
+
+        .savings-card {
+            background: linear-gradient(135deg, #f0fdf4 0%, #d1fae5 100%);
+            border-left: 4px solid #10b981;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+
+        .savings-card .stat-label {
+            color: #047857;
+        }
+
+        .savings-card .stat-value {
+            color: #059669;
+        }
+
+        /* グラフ */
+        .chart-container {
+            margin-top: 16px;
+        }
+
+        .chart-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 8px;
+        }
+
+        .chart-label {
+            min-width: 70px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .chart-bar-bg {
+            flex: 1;
+            height: 28px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .chart-bar-fill {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 12px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .chart-amount {
+            min-width: 80px;
+            text-align: right;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        /* カレンダー */
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .weekday-header {
+            text-align: center;
+            font-weight: 600;
+            color: #64748b;
+            font-size: 12px;
+            padding: 12px 4px;
+            margin-bottom: 8px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            background: #f8fafc;
+            transition: all 0.2s;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .calendar-day:hover:not(.empty) {
+            border-color: #10b981;
+            background: #f0fdf4;
+        }
+
+        .calendar-day.empty {
+            background: transparent;
+            border: none;
+            cursor: default;
+        }
+
+        .calendar-day.selected {
+            background: #10b981;
+            color: white;
+            border-color: #059669;
+            font-weight: bold;
+        }
+
+        .calendar-day.has-data {
+            border-color: #10b981;
+            background: #ecfdf5;
+            color: #0f172a;
+        }
+
+        .day-number {
+            font-weight: 600;
+        }
+
+        .day-amount {
+            font-size: 9px;
+            font-weight: bold;
+            color: #10b981;
+            margin-top: 3px;
+        }
+
+        .calendar-day.selected .day-amount {
+            color: #ecfdf5;
+        }
+
+        /* フォーム */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 16px;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #475569;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        input:disabled {
+            background: #f1f5f9;
+            color: #94a3b8;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        /* ボタン */
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #10b981;
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: #059669;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-danger {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-danger:hover {
+            background: #fecaca;
+        }
+
+        /* 出費リスト */
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .expense-info {
+            flex: 1;
+        }
+
+        .expense-category {
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .expense-description {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .expense-amount {
+            font-weight: bold;
+            color: #0f172a;
+            margin-right: 12px;
+        }
+
+        .expense-form {
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 8px;
+            border: 2px dashed #cbd5e1;
+            margin-top: 16px;
+        }
+
+        /* スクロール対応 */
+        .slide {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f5f9;
+        }
+
+        .slide::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .slide::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .slide::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        /* 説明 */
+        .info-box {
+            background: #dbeafe;
+            border-left: 4px solid #3b82f6;
+            padding: 16px;
+            border-radius: 6px;
+            margin-top: 24px;
+        }
+
+        .info-box h4 {
+            font-weight: bold;
+            color: #1e40af;
+            margin-bottom: 8px;
+        }
+
+        .info-box ul {
+            list-style: none;
+            font-size: 12px;
+            color: #1e3a8a;
+            line-height: 1.6;
+        }
+
+        .info-box li {
+            margin-bottom: 4px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* レスポンシブ */
+        @media (max-width: 640px) {
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .slide {
+                max-height: 500px;
+            }
+
+            .slide-nav {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- ヘッダー -->
+        <div class="header">
+            <h1>毎日の予算管理</h1>
+            <p>計画的な支出で、節約をかなえる</p>
+        </div>
+
+        <!-- 月選択 -->
+        <div class="month-selector">
+            <button id="prevMonth">◀</button>
+            <h2 id="monthDisplay"></h2>
+            <button id="nextMonth">▶</button>
+        </div>
+
+        <!-- スライドコンテナ -->
+        <div class="slide-container">
+            <div class="slide-wrapper" id="slideWrapper">
+                <!-- スライド1: 今月の統計 -->
+                <div class="slide">
+                    <h3>📊 今月の統計</h3>
+                    <div class="stat-box">
+                        <div class="stat-label">予定額</div>
+                        <div class="stat-value" id="totalPlanned">¥0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">実績額</div>
+                        <div class="stat-value actual" id="totalActual">¥0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">節約額</div>
+                        <div class="stat-value savings" id="totalSavings">¥0</div>
+                    </div>
+                    <div class="savings-card">
+                        <div class="stat-label">日割り節約</div>
+                        <div class="stat-value savings" id="dailySavings">¥0/日</div>
+                        <div class="stat-label" style="margin-top: 12px;" id="daysElapsedLabel"></div>
+                    </div>
+                    <div class="info-box">
+                        <h4>💡 統計の見方</h4>
+                        <ul>
+                            <li>• 予定額：設定した目標額</li>
+                            <li>• 実績額：実際に使った金額</li>
+                            <li>• 節約額：予定より抑えられた金額</li>
+                            <li>• 日割り節約：1日あたりの平均節約額</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- スライド2: カテゴリー別支出 -->
+                <div class="slide">
+                    <h3>📈 カテゴリー別支出</h3>
+                    <div class="chart-container" id="categoryChart"></div>
+                    <div class="info-box">
+                        <h4>💡 支出の内訳</h4>
+                        <ul>
+                            <li>• 各カテゴリーの支出合計を表示</li>
+                            <li>• バーの長さで視覚的に比較可能</li>
+                            <li>• どの項目にお金がかかっているか一目瞭然</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- スライド3: カレンダー -->
+                <div class="slide">
+                    <h3>📅 カレンダー</h3>
+                    <div class="calendar" id="calendar"></div>
+                    <div class="info-box">
+                        <h4>💡 カレンダーの見方</h4>
+                        <ul>
+                            <li>• 緑：出費がある日</li>
+                            <li>• クリック：その日の詳細を設定</li>
+                            <li>• 各日に実績額が表示されます</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- スライド4: 入力画面 -->
+                <div class="slide">
+                    <h3>✏️ 出費を記録</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="plannedAmount">予定額</label>
+                            <input type="number" id="plannedAmount" placeholder="0" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="actualAmount">実績額</label>
+                            <input type="number" id="actualAmount" placeholder="0" disabled>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-top: 20px; margin-bottom: 16px; font-weight: bold;">📋 出費項目</h4>
+                    <div id="expensesList"></div>
+
+                    <div class="expense-form">
+                        <div class="form-group">
+                            <label for="category">カテゴリー</label>
+                            <select id="category">
+                                <option>食費</option>
+                                <option>交通費</option>
+                                <option>娯楽</option>
+                                <option>日用品</option>
+                                <option>その他</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="amount">金額</label>
+                            <input type="number" id="amount" placeholder="0" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="description">説明（メモ）</label>
+                            <input type="text" id="description" placeholder="例：コンビニ弁当">
+                        </div>
+                        <button class="btn-primary" onclick="addExpense()">追加</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ナビゲーション -->
+            <div class="slide-nav">
+                <button id="prevBtn" onclick="prevSlide()">◀ 前へ</button>
+                <div class="slide-dots" id="slideDots"></div>
+                <button id="nextBtn" onclick="nextSlide()">次へ ▶</button>
+            </div>
+        </div>
+
+        <!-- 使い方ガイド -->
+        <div class="info-box">
+            <h4>🎯 使い方</h4>
+            <ul>
+                <li>• <strong>スライド切り替え</strong>：左右のボタンまたはドット（下部）をクリック</li>
+                <li>• <strong>月を変更</strong>：上部の◀▶で過去・未来の月を選択</li>
+                <li>• <strong>統計確認</strong>：第1画面で月間の成果を確認</li>
+                <li>• <strong>カテゴリー分析</strong>：第2画面で支出の内訳を確認</li>
+                <li>• <strong>日付選択</strong>：第3画面のカレンダーをクリック</li>
+                <li>• <strong>出費記録</strong>：第4画面で日々の支出を記録</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const totalSlides = 4;
+        let currentDate = new Date();
+        let expenses = JSON.parse(localStorage.getItem('expenses') || '{}');
+        let selectedDateKey = null;
+
+        // 初期化
+        function init() {
+            renderSlideIndicators();
+            renderMonth();
+            updateStats();
+            renderCategory();
+            addSwipeSupport();
+        }
+
+        // スライドインジケータをレンダリング
+        function renderSlideIndicators() {
+            let html = '';
+            const labels = ['統計', 'カテゴリー', 'カレンダー', '入力'];
+            for (let i = 0; i < totalSlides; i++) {
+                html += `<div class="slide-dot ${i === currentSlide ? 'active' : ''}" onclick="goToSlide(${i})" title="${labels[i]}"></div>`;
+            }
+            document.getElementById('slideDots').innerHTML = html;
+            updateNavButtons();
+        }
+
+        // スライドに移動
+        function goToSlide(n) {
+            currentSlide = n;
+            const wrapper = document.getElementById('slideWrapper');
+            wrapper.style.transform = `translateX(-${currentSlide * 100}%)`;
+            renderSlideIndicators();
+        }
+
+        // 次のスライド
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                goToSlide(currentSlide + 1);
+            }
+        }
+
+        // 前のスライド
+        function prevSlide() {
+            if (currentSlide > 0) {
+                goToSlide(currentSlide - 1);
+            }
+        }
+
+        // ナビゲーションボタンを更新
+        function updateNavButtons() {
+            document.getElementById('prevBtn').disabled = currentSlide === 0;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+        }
+
+        // スワイプサポート
+        function addSwipeSupport() {
+            const container = document.querySelector('.slide-container');
+            let startX = 0;
+            let endX = 0;
+
+            container.addEventListener('touchstart', (e) => {
+                startX = e.changedTouches[0].screenX;
+            }, false);
+
+            container.addEventListener('touchend', (e) => {
+                endX = e.changedTouches[0].screenX;
+                handleSwipe();
+            }, false);
+
+            function handleSwipe() {
+                const diffX = startX - endX;
+                if (Math.abs(diffX) > 50) {
+                    if (diffX > 0) {
+                        nextSlide();
+                    } else {
+                        prevSlide();
+                    }
+                }
+            }
+        }
+
+        // 月をレンダリング
+        function renderMonth() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            document.getElementById('monthDisplay').textContent = `${year}年 ${month + 1}月`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            let html = '';
+            const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+            weekdays.forEach(day => {
+                html += `<div class="weekday-header">${day}</div>`;
+            });
+
+            for (let i = 0; i < firstDay; i++) {
+                html += '<div class="calendar-day empty"></div>';
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const key = dateKey(date);
+                const data = expenses[key] || { planned: 0, actual: 0, items: [] };
+                const hasData = data.actual > 0 || data.planned > 0;
+
+                let classNames = 'calendar-day';
+                if (hasData) classNames += ' has-data';
+
+                html += `
+                    <div class="${classNames}" onclick="selectDate(${day})">
+                        <div class="day-number">${day}</div>
+                        ${data.actual > 0 ? `<div class="day-amount">¥${data.actual}</div>` : ''}
+                    </div>
+                `;
+            }
+
+            document.getElementById('calendar').innerHTML = html;
+        }
+
+        // 統計を更新
+        function updateStats() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            let totalPlanned = 0;
+            let totalActual = 0;
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const key = dateKey(date);
+                const data = expenses[key];
+                if (data) {
+                    totalPlanned += data.planned || 0;
+                    totalActual += data.actual || 0;
+                }
+            }
+
+            const savings = totalPlanned - totalActual;
+
+            const today = new Date();
+            let daysElapsed = daysInMonth;
+            if (today.getFullYear() === year && today.getMonth() === month) {
+                daysElapsed = today.getDate();
+            }
+
+            const dailySavings = daysElapsed > 0 ? Math.round(savings / daysElapsed) : 0;
+
+            document.getElementById('totalPlanned').textContent = `¥${totalPlanned.toLocaleString()}`;
+            document.getElementById('totalActual').textContent = `¥${totalActual.toLocaleString()}`;
+            document.getElementById('totalSavings').textContent = `¥${savings.toLocaleString()}`;
+            document.getElementById('dailySavings').textContent = `¥${dailySavings.toLocaleString()}/日`;
+            document.getElementById('daysElapsedLabel').textContent = `${daysElapsed}日間の実績`;
+        }
+
+        // カテゴリー別支出をレンダリング
+        function renderCategory() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            const categoryTotals = {};
+            let grandTotal = 0;
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const key = dateKey(date);
+                const data = expenses[key];
+                if (data && data.items) {
+                    data.items.forEach(item => {
+                        categoryTotals[item.category] = (categoryTotals[item.category] || 0) + item.amount;
+                        grandTotal += item.amount;
+                    });
+                }
+            }
+
+            let html = '';
+            const colors = {
+                '食費': '#10b981',
+                '交通費': '#f59e0b',
+                '娯楽': '#ef4444',
+                '日用品': '#3b82f6',
+                'その他': '#8b5cf6'
+            };
+
+            Object.entries(categoryTotals).forEach(([category, amount]) => {
+                const percentage = grandTotal > 0 ? Math.round((amount / grandTotal) * 100) : 0;
+                const color = colors[category] || '#6b7280';
+
+                html += `
+                    <div class="chart-bar">
+                        <div class="chart-label">${category}</div>
+                        <div class="chart-bar-bg">
+                            <div class="chart-bar-fill" style="width: ${percentage}%; background: ${color};">
+                                ${percentage > 8 ? percentage + '%' : ''}
+                            </div>
+                        </div>
+                        <div class="chart-amount">¥${amount.toLocaleString()}</div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('categoryChart').innerHTML = html || '<p style="color: #94a3b8; text-align: center; padding: 20px;">出費がまだありません</p>';
+        }
+
+        // 日付を選択
+        function selectDate(day) {
+            const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+            const key = dateKey(date);
+            selectedDateKey = key;
+            
+            const data = expenses[key] || { planned: 0, actual: 0, items: [] };
+
+            // 入力画面に移動
+            goToSlide(3);
+
+            // フォームを更新
+            document.getElementById('plannedAmount').value = data.planned || 0;
+            document.getElementById('plannedAmount').onchange = () => {
+                const amount = parseInt(document.getElementById('plannedAmount').value) || 0;
+                if (!expenses[key]) expenses[key] = { planned: 0, actual: 0, items: [] };
+                expenses[key].planned = amount;
+                saveExpenses();
+                updateStats();
+                renderMonth();
+            };
+
+            document.getElementById('actualAmount').value = data.actual || 0;
+
+            // 出費リストを表示
+            let expensesHtml = '';
+            if (data.items && data.items.length > 0) {
+                data.items.forEach((item, idx) => {
+                    expensesHtml += `
+                        <div class="expense-item">
+                            <div class="expense-info">
+                                <div class="expense-category">${item.category}</div>
+                                <div class="expense-description">${item.description || ''}</div>
+                            </div>
+                            <div class="expense-amount">¥${item.amount.toLocaleString()}</div>
+                            <button class="btn-danger" onclick="deleteExpense('${key}', ${idx})">削除</button>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('expensesList').innerHTML = expensesHtml || '<p style="color: #94a3b8;">出費がまだありません</p>';
+
+            // 日付を表示
+            const dateStr = `${currentDate.getMonth() + 1}月 ${day}日 (${['日', '月', '火', '水', '木', '金', '土'][date.getDay()]})`;
+            const h3 = document.querySelectorAll('.slide h3')[3];
+            h3.textContent = `✏️ ${dateStr} の記録`;
+        }
+
+        // 出費を追加
+        function addExpense() {
+            if (!selectedDateKey) {
+                alert('先にカレンダーから日付を選択してください');
+                return;
+            }
+
+            const category = document.getElementById('category').value;
+            const amount = parseInt(document.getElementById('amount').value) || 0;
+            const description = document.getElementById('description').value;
+
+            if (amount <= 0) {
+                alert('金額を入力してください');
+                return;
+            }
+
+            if (!expenses[selectedDateKey]) {
+                expenses[selectedDateKey] = { planned: 0, actual: 0, items: [] };
+            }
+
+            expenses[selectedDateKey].items.push({ category, amount, description });
+            expenses[selectedDateKey].actual = expenses[selectedDateKey].items.reduce((sum, item) => sum + item.amount, 0);
+
+            saveExpenses();
+            updateStats();
+            renderMonth();
+            renderCategory();
+
+            // フォームをリセット
+            document.getElementById('category').value = '食費';
+            document.getElementById('amount').value = '';
+            document.getElementById('description').value = '';
+
+            // 詳細を再読み込み
+            const dayNum = parseInt(selectedDateKey.split('-')[2]);
+            selectDate(dayNum);
+        }
+
+        // 出費を削除
+        function deleteExpense(key, index) {
+            if (!expenses[key]) return;
+            expenses[key].items.splice(index, 1);
+            expenses[key].actual = expenses[key].items.reduce((sum, item) => sum + item.amount, 0);
+
+            saveExpenses();
+            updateStats();
+            renderMonth();
+            renderCategory();
+
+            const dayNum = parseInt(key.split('-')[2]);
+            selectDate(dayNum);
+        }
+
+        // 月を変更
+        document.getElementById('prevMonth').onclick = () => {
+            currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1);
+            renderMonth();
+            updateStats();
+            renderCategory();
+        };
+
+        document.getElementById('nextMonth').onclick = () => {
+            currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1);
+            renderMonth();
+            updateStats();
+            renderCategory();
+        };
+
+        // ユーティリティ関数
+        function dateKey(date) {
+            return date.toISOString().split('T')[0];
+        }
+
+        function saveExpenses() {
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+        }
+
+        // 初期化
+        init();
+    </script>
+</body>
+</html>
